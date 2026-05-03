@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MetaMed | Plano MetaCards</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="planner">
+        <div class="brand-bar">
+          <img class="brand-logo" src="assets/metamed-logo.png" alt="MetaMed">
+          <div class="brand-copy">
+            <strong>MetaMed</strong>
+            <span>MetaCards Planner</span>
+          </div>
+        </div>
+
+        <div class="intro">
+          <p class="eyebrow">Planejamento de estudos</p>
+          <h1>Ritmo ideal para seus MetaCards</h1>
+          <p class="subtitle">
+            Visualize seu ritmo de cards novos e, se quiser, acompanhe um cronograma inteligente por baralho.
+          </p>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Modo de uso">
+          <button class="mode-tab active" type="button" data-tab="overview" role="tab" aria-selected="true">Visualizar ritmo</button>
+          <button class="mode-tab" type="button" data-tab="progress" role="tab" aria-selected="false">Acompanhar progresso</button>
+        </div>
+
+        <form class="card form-card" id="plannerForm">
+          <div class="field-group">
+            <label for="startDate">Quando comeca a preparacao?</label>
+            <input id="startDate" name="startDate" type="date" required>
+          </div>
+
+          <div class="field-group">
+            <label for="endDate">Quando voce quer terminar todos os cards novos?</label>
+            <input id="endDate" name="endDate" type="date" required>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-group">
+              <label for="studyDaysPerWeek">Dias por semana</label>
+              <p class="field-help">Recomendacao MetaMed: no minimo 5x por semana.</p>
+              <input id="studyDaysPerWeek" name="studyDaysPerWeek" type="number" min="1" max="7" value="5" required>
+            </div>
+
+            <div class="field-group">
+              <label for="completedCards">Cards novos ja feitos</label>
+              <p class="field-help">Opcional. Use 0 se estiver comecando agora.</p>
+              <input id="completedCards" name="completedCards" type="number" min="0" value="0" required>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field-group">
+              <label for="deckCount">Total de baralhos</label>
+              <input id="deckCount" name="deckCount" type="number" min="1" max="999" required>
+            </div>
+
+            <div class="field-group">
+              <label for="totalCards">Total de cards</label>
+              <input id="totalCards" name="totalCards" type="number" min="1" required>
+            </div>
+          </div>
+
+          <button class="primary-button" type="submit">
+            Calcular meu plano
+          </button>
+        </form>
+      </section>
+
+      <section class="results" aria-live="polite">
+        <div class="product-visual" aria-label="MetaCards"></div>
+
+        <div class="card result-card" id="emptyState">
+          <span class="status-pill">Pronto para planejar</span>
+          <h2>Preencha os dados para visualizar seu ritmo.</h2>
+          <p>
+            A primeira aba mostra o ritmo necessario. A segunda salva um cronograma no seu navegador para acompanhar os baralhos concluidos.
+          </p>
+        </div>
+
+        <div class="card result-card hidden" id="overviewState">
+          <div class="result-topline">
+            <span class="status-pill" id="paceLabel">Ritmo sugerido</span>
+            <button class="ghost-button" id="copyButton" type="button">Copiar resumo</button>
+          </div>
+
+          <div class="metric">
+            <span class="metric-label">Cards novos por dia de estudo</span>
+            <strong id="cardsPerStudyDay">-</strong>
+            <span class="metric-label" id="cardsPerStudyDayHelper">cards/dia</span>
+          </div>
+
+          <div class="summary-grid">
+            <div>
+              <span>Cards restantes</span>
+              <strong id="remainingCards">-</strong>
+            </div>
+            <div>
+              <span>Dias reais de estudo</span>
+              <strong id="studyDays">-</strong>
+            </div>
+            <div>
+              <span>Baralhos por semana</span>
+              <strong id="decksPerWeek">-</strong>
+            </div>
+          </div>
+
+          <div class="schedule-header">
+            <h2>Distribuicao por area</h2>
+            <p>Base atual do MetaCards usada para estimar volume e proporcao.</p>
+          </div>
+          <div class="area-list" id="areaList"></div>
+        </div>
+
+        <div class="card result-card hidden" id="progressState">
+          <div class="result-topline">
+            <span class="status-pill">Extra gratuito</span>
+            <button class="ghost-button" id="recalculateButton" type="button">Recalcular a partir de hoje</button>
+          </div>
+
+          <h2>Cronograma inteligente</h2>
+          <p class="storage-note">
+            Seu progresso fica salvo neste dispositivo e neste navegador. Se trocar de navegador, usar aba anonima ou limpar os dados do navegador, o progresso pode ser perdido.
+          </p>
+
+          <div class="summary-grid compact">
+            <div>
+              <span>Baralhos pendentes</span>
+              <strong id="pendingDecks">-</strong>
+            </div>
+            <div>
+              <span>Cards pendentes</span>
+              <strong id="pendingCards">-</strong>
+            </div>
+            <div>
+              <span>Meta media</span>
+              <strong id="targetCards">-</strong>
+            </div>
+            <div>
+              <span>Baralhos por semana</span>
+              <strong id="progressDecksPerWeek">-</strong>
+            </div>
+            <div>
+              <span>Baralhos concluidos</span>
+              <strong id="completedDeckCount">-</strong>
+            </div>
+            <div>
+              <span>Cards concluidos</span>
+              <strong id="completedCardsPercent">-</strong>
+            </div>
+          </div>
+
+          <div class="progress-overview">
+            <div class="progress-label">
+              <strong>Progresso geral em cards</strong>
+              <span id="completedCardsText">-</span>
+            </div>
+            <div class="big-progress" aria-label="Progresso geral">
+              <span id="completedCardsBar"></span>
+            </div>
+          </div>
+
+          <details class="area-progress-panel">
+            <summary class="panel-summary">
+              <div>
+                <strong>Progresso por grande area</strong>
+                <span>Clique para abrir os detalhes por CM, GO, Pediatria e outras areas.</span>
+              </div>
+            </summary>
+            <div class="area-progress-list" id="areaProgressList"></div>
+          </details>
+
+          <div class="progress-actions">
+            <button class="ghost-button" id="exportButton" type="button">Exportar progresso</button>
+            <label class="import-button" for="importFile">Importar progresso</label>
+            <input class="sr-only" id="importFile" type="file" accept="application/json">
+          </div>
+
+          <ol class="deck-schedule" id="deckSchedule"></ol>
+
+          <div class="completed-panel" id="completedPanel">
+            <div class="schedule-header">
+              <h2>Baralhos concluidos</h2>
+              <p>Se marcou algo por engano, desmarque aqui para devolver ao cronograma.</p>
+            </div>
+            <div class="completed-list" id="completedList"></div>
+          </div>
+        </div>
+
+        <div class="card warning-card hidden" id="warningState">
+          <span class="status-pill alert">Ajuste necessario</span>
+          <h2 id="warningTitle">Nao foi possivel calcular.</h2>
+          <p id="warningText">Confira as datas e tente novamente.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="metacards-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
