@@ -85,14 +85,42 @@ function daysBetween(start, end) {
 
 function loadProgress() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { completedDeckIds: [] };
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return {
+      completedDeckIds: Array.isArray(saved.completedDeckIds) ? saved.completedDeckIds : [],
+      settings: saved.settings || {},
+    };
   } catch {
-    return { completedDeckIds: [] };
+    return { completedDeckIds: [], settings: {} };
   }
 }
 
 function saveProgress() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+}
+
+function savePlanSettings(settings) {
+  progress.settings = {
+    startDate: toInputDate(settings.startDate),
+    endDate: toInputDate(settings.endDate),
+    daysPerWeek: settings.daysPerWeek,
+    completedCards: settings.completedCards,
+    deckCount: settings.deckCount,
+    totalCards: settings.totalCards,
+  };
+  saveProgress();
+}
+
+function saveCurrentFormSettings() {
+  progress.settings = {
+    startDate: fields.startDate.value,
+    endDate: fields.endDate.value,
+    daysPerWeek: Number(fields.studyDaysPerWeek.value),
+    completedCards: Number(fields.completedCards.value),
+    deckCount: Number(fields.deckCount.value),
+    totalCards: Number(fields.totalCards.value),
+  };
+  saveProgress();
 }
 
 function getSelectedWeekdays(daysPerWeek) {
@@ -217,6 +245,10 @@ function calculatePlan(options = {}) {
   const effectiveStart = options.fromToday ? new Date() : startDate;
   const normalizedStart = parseLocalDate(toInputDate(effectiveStart));
 
+  if (options.fromToday) {
+    fields.startDate.value = toInputDate(normalizedStart);
+  }
+
   if (endDate < normalizedStart) {
     showWarning(
       "A data-meta precisa vir depois do inicio.",
@@ -240,6 +272,15 @@ function calculatePlan(options = {}) {
     );
     return null;
   }
+
+  savePlanSettings({
+    startDate: normalizedStart,
+    endDate,
+    daysPerWeek,
+    completedCards,
+    deckCount,
+    totalCards,
+  });
 
   const totalCalendarDays = daysBetween(normalizedStart, endDate);
   const studyDays = countStudyDays(normalizedStart, endDate, daysPerWeek);
@@ -505,11 +546,20 @@ function switchTab(tabName) {
 
 function setInitialValues() {
   const today = new Date();
-  fields.startDate.value = toInputDate(today);
-  fields.endDate.value = toInputDate(addDays(today, 90));
-  fields.deckCount.value = METACARDS_DATA.defaultDeckCount;
-  fields.totalCards.value = METACARDS_DATA.defaultCardCount;
+  const settings = progress.settings || {};
+
+  fields.startDate.value = settings.startDate || toInputDate(today);
+  fields.endDate.value = settings.endDate || toInputDate(addDays(today, 90));
+  fields.studyDaysPerWeek.value = settings.daysPerWeek || 5;
+  fields.completedCards.value = settings.completedCards ?? 0;
+  fields.deckCount.value = settings.deckCount || METACARDS_DATA.defaultDeckCount;
+  fields.totalCards.value = settings.totalCards || METACARDS_DATA.defaultCardCount;
 }
+
+Object.values(fields).forEach((field) => {
+  field.addEventListener("change", saveCurrentFormSettings);
+  field.addEventListener("input", saveCurrentFormSettings);
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -549,8 +599,12 @@ exportButton.addEventListener("click", () => {
     progress,
     plan: latestPlan
       ? {
+          startDate: toInputDate(latestPlan.startDate),
           endDate: toInputDate(latestPlan.endDate),
           daysPerWeek: latestPlan.daysPerWeek,
+          completedCards: latestPlan.completedCards,
+          deckCount: latestPlan.deckCount,
+          totalCards: latestPlan.totalCards,
         }
       : null,
   };
@@ -572,8 +626,12 @@ importFile.addEventListener("change", async () => {
     if (!Array.isArray(imported.progress?.completedDeckIds)) {
       throw new Error("invalid");
     }
-    progress = { completedDeckIds: imported.progress.completedDeckIds };
+    progress = {
+      completedDeckIds: imported.progress.completedDeckIds,
+      settings: imported.progress.settings || imported.plan || {},
+    };
     saveProgress();
+    setInitialValues();
     calculatePlan();
   } catch {
     showWarning("Nao foi possivel importar.", "Confira se o arquivo e um progresso exportado por este app.");
